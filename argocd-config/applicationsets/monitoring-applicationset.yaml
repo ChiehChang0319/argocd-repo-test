@@ -42,7 +42,8 @@ spec:
             chart: prometheus-blackbox-exporter
             chartVersion: "11.21.3"
           
-            valuesFile: blackbox-exporter/values.yaml
+            valuesFile: 
+              - blackbox-exporter/values.yaml
 
   template:
 
@@ -63,10 +64,7 @@ spec:
           helm:
             releaseName: '{{.name}}'
 
-            valueFiles:
-              {{- range .valuesFiles }}
-                - '$values/{{.}}'
-              {{- end }}
+            valueFiles: '{{ toYaml .valuesFiles | nindent 14 }}'
 
         # Source 2: Git Repo - Platform Values
         - repoURL: https://github.com/ChiehChang0319/monitoring-repo-test.git
