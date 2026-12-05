@@ -22,6 +22,10 @@ spec:
     - namespace: monitoring
       server: https://kubernetes.default.svc
 
+    # kube-prometheus-stack components
+    - namespace: kube-system
+      server: https://kubernetes.default.svc
+
   # Cluster-scoped resources required by Helm charts
   clusterResourceWhitelist:
     
