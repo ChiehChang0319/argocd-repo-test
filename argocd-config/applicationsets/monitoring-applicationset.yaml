@@ -43,7 +43,7 @@ spec:
             chartVersion: "11.21.3"
           
             valuesFile: 
-              -blackbox-exporter/values.yaml
+              - blackbox-exporter/values.yaml
 
   template:
 
