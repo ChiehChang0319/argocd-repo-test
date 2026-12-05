@@ -23,7 +23,7 @@ spec:
             chartVersion: "93.4.1"
             
             # 將拆分的各組件 helm values 合併
-            valuesFiles:
+            valuesFile:
               - kube-prometheus-stack/values/values.yaml
               - kube-prometheus-stack/values/values-default-rules.yaml
               - kube-prometheus-stack/values/values-prometheus.yaml
@@ -43,7 +43,7 @@ spec:
             chartVersion: "11.21.3"
           
             valuesFile: 
-              - blackbox-exporter/values.yaml
+              -blackbox-exporter/values.yaml
 
   template:
 
@@ -64,7 +64,7 @@ spec:
           helm:
             releaseName: '{{.name}}'
 
-            valueFiles: '{{ toYaml .valuesFiles | nindent 14 }}'
+            
 
         # Source 2: Git Repo - Platform Values
         - repoURL: https://github.com/ChiehChang0319/monitoring-repo-test.git
@@ -83,3 +83,13 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+  
+  templatePatch: |
+    spec:
+      sources:
+        - helm:
+            valueFiles:
+    {{- range .valuesFiles }}
+              - '$values/{{ . }}'
+    {{- end }}
+  
