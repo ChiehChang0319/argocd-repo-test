@@ -1,0 +1,87 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+
+metadata:
+  name: monitoring-apps
+  namespace: argocd
+
+spec:
+  goTemplate: true
+
+  generators:
+    - list:
+        elements:
+
+          # Prometheus + Grafana
+          # https://github.com/prometheus-community/helm-charts
+          - name: kube-prometheus-stack
+            namespace: monitoring
+
+            chartRepo: https://prometheus-community.github.io/helm-charts
+            chart: kube-prometheus-stack
+            chartVersion: "93.4.1"
+            
+            # 將拆分的各組件 helm values 合併
+            valuesFiles:
+              - kube-prometheus-stack/values/values.yaml
+              - kube-prometheus-stack/values/values-default-rules.yaml
+              - kube-prometheus-stack/values/values-prometheus.yaml
+              - kube-prometheus-stack/values/values-grafana.yaml
+              - kube-prometheus-stack/values/values-alertmanager.yaml
+              - kube-prometheus-stack/values/values-node-exporter.yaml
+              - kube-prometheus-stack/values/values-kube-state-metrics.yaml
+              - kube-prometheus-stack/values/values-storage.yaml
+
+          # Blackbox Exporter
+          # https://github.com/prometheus-community/helm-charts
+          - name: blackbox-exporter
+            namespace: monitoring
+          
+            chartRepo: https://prometheus-community.github.io/helm-charts
+            chart: prometheus-blackbox-exporter
+            chartVersion: "11.21.3"
+          
+            valuesFile: blackbox-exporter/values.yaml
+
+  template:
+
+    metadata:
+      name: '{{.name}}'
+      namespace: argocd
+
+    spec:
+      project: monitoring
+
+      sources:
+
+        # Source 1: Official Helm Chart
+        - repoURL: '{{.chartRepo}}'
+          chart: '{{.chart}}'
+          targetRevision: '{{.chartVersion}}'
+
+          helm:
+            releaseName: '{{.name}}'
+
+            valueFiles:
+              {{- range .valuesFiles }}
+                - '$values/{{.}}'
+              {{- end }}
+
+        # Source 2: Git Repo - Platform Values
+        - repoURL: https://github.com/ChiehChang0319/monitoring-repo-test.git
+          targetRevision: main
+          ref: values
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
